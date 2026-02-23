@@ -1,0 +1,148 @@
+---
+name: yfinance
+description: "Fetch financial market data — stock prices, news, financials, analyst estimates, sector performance, macro reports, screener, calendars. Use when the user asks about stock prices, market data, earnings, financial statements, analyst ratings, sector performance, economic calendars, or wants a macro/market overview."
+allowed-tools: Bash
+argument-hint: "[command] [args...]"
+---
+
+# yfinance — Financial Market Data
+
+Fetch real-time and historical financial data from Yahoo Finance.
+
+## Base Command
+
+```bash
+__VENV_PYTHON__ __SCRIPT_PATH__ <command> [args...]
+```
+
+Shorthand in this doc:
+```
+yf <command>   # means the full path above
+```
+
+## Important Notes
+
+1. All data is public — no API keys needed.
+2. Yahoo Finance may throttle after ~100 rapid requests. Space out bulk queries.
+3. Ticker formats: Stocks = `AAPL`, Indices = `^GSPC`, Forex = `EURUSD=X`, Crypto = `BTC-USD`, Futures = `GC=F`, ETFs = `SPY`, Yields = `^TNX`
+4. Output is clean markdown — suitable for direct inclusion in responses.
+5. Errors go to stderr. Stdout is always clean markdown or empty on failure.
+
+## Command Shorthand
+
+| User says | Command |
+|-----------|---------|
+| price AAPL, AAPL price | `yf price AAPL` |
+| AAPL info, tell me about AAPL | `yf info AAPL` |
+| AAPL news | `yf news AAPL` |
+| AAPL financials, income statement | `yf financials AAPL` |
+| AAPL balance sheet | `yf financials AAPL --statement balance_sheet` |
+| AAPL cash flow | `yf financials AAPL --statement cash_flow` |
+| AAPL analysts, price targets | `yf analyst AAPL` |
+| AAPL holders, who owns AAPL | `yf holders AAPL` |
+| AAPL options | `yf options AAPL` |
+| AAPL earnings | `yf earnings AAPL` |
+| market overview, macro report | `yf macro` |
+| sector performance | `yf sectors` |
+| day gainers, top movers | `yf screen day_gainers` |
+| most active stocks | `yf screen most_actives` |
+| search for Tesla | `yf search tesla` |
+| compare AAPL MSFT GOOG | `yf compare AAPL MSFT GOOG` |
+| AAPL price history 1 year | `yf history AAPL --period 1y` |
+| earnings calendar | `yf calendar earnings` |
+
+## Quick Reference
+
+### Single Ticker
+```bash
+yf price AAPL                          # Current price, change, range, volume, cap
+yf info AAPL                           # Company profile, valuation, fundamentals
+yf history AAPL --period 1mo           # OHLCV table
+yf news AAPL --count 5                 # Headlines with summaries + links
+yf financials AAPL                     # Income statement (yearly)
+yf financials AAPL --freq quarterly    # Income statement (quarterly)
+yf financials AAPL --statement balance_sheet
+yf financials AAPL --statement cash_flow
+yf analyst AAPL                        # Price targets + recs + estimates + growth
+yf holders AAPL                        # Major, institutional, mutual fund holders
+yf options AAPL                        # Options chain (nearest expiry)
+yf options AAPL --date 2026-03-21      # Specific expiry
+yf earnings AAPL                       # Earnings dates + EPS history
+yf dividends AAPL                      # Dividend history
+```
+
+### Multi-Ticker
+```bash
+yf compare AAPL MSFT GOOG --period 1mo
+yf compare SPY QQQ IWM DIA --period ytd
+```
+
+### Market-Wide
+```bash
+yf macro                               # Full macro report
+yf macro --section indices             # Just major indices
+yf macro --section bonds               # Treasury yields + TLT
+yf macro --section commodities         # Gold, Oil, Silver, DXY, BTC, ETH
+yf macro --section sectors             # All 11 S&P sector ETFs
+yf macro --section news                # Top market news
+yf sectors                             # Sector ETF ranking table
+yf screen day_gainers --count 10       # Predefined screeners
+yf screen most_actives
+yf screen day_losers
+yf screen most_shorted_stocks
+```
+
+### Calendar & Search
+```bash
+yf calendar earnings                   # Earnings calendar
+yf calendar economic                   # Economic events
+yf calendar ipo                        # IPO calendar
+yf search "artificial intelligence"    # Search tickers + news
+```
+
+## Common Workflows
+
+### Quick stock check
+1. `yf price AAPL` — current price snapshot
+2. `yf news AAPL --count 3` — latest headlines
+3. Summarize for user
+
+### Company deep dive
+1. `yf info AAPL` — profile
+2. `yf financials AAPL` — income statement
+3. `yf financials AAPL --statement balance_sheet`
+4. `yf analyst AAPL` — targets + recs
+5. `yf holders AAPL` — ownership
+6. Synthesize into research summary
+
+### Morning macro report
+1. `yf macro` — full macro overview (indices, bonds, commodities, sectors, news)
+2. `yf calendar earnings` — this week's earnings
+3. Summarize themes and risks
+
+### Sector rotation
+1. `yf sectors` — all 11 sectors ranked
+2. `yf compare XLK XLF XLE XLV --period 3mo`
+
+### Screening
+1. `yf screen day_gainers` — biggest gainers
+2. `yf screen most_actives` — highest volume
+3. Deep dive on interesting tickers with `yf info`, `yf analyst`
+
+## Error Handling
+
+- **Empty output**: ticker may be invalid or delisted. Verify with `yf search`.
+- **Rate limiting**: wait 30-60s if many commands fail in sequence.
+- **Timeout**: transient network issue. Retry the command.
+
+## Domain Knowledge
+
+- **Periods**: 1d, 5d, 1mo, 3mo, 6mo, 1y, 2y, 5y, 10y, ytd, max
+- **Intervals**: 1m, 2m, 5m, 15m, 30m, 60m, 90m, 1h, 1d, 5d, 1wk, 1mo, 3mo
+- **Intraday limit**: intervals < 1d cannot go back more than 60 days
+- **Financial statements**: income_stmt, balance_sheet, cash_flow — yearly, quarterly, trailing (TTM)
+- **Predefined screens**: day_gainers, day_losers, most_actives, most_shorted_stocks, aggressive_small_caps, growth_technology_stocks, undervalued_growth_stocks, undervalued_large_caps, small_cap_gainers
+- **S&P Sector ETFs**: XLK, XLF, XLV, XLE, XLY, XLP, XLI, XLB, XLRE, XLU, XLC
+
+For full command details, see `references/command-reference.md`.
+For common ticker symbols, see `references/ticker-map.md`.
